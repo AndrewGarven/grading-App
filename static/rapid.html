@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pathcore Grader | Rapid</title><style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:#19252d;background:#f5f7f8}header{height:62px;display:flex;align-items:center;gap:14px;padding:0 20px;background:white;border-bottom:1px solid #dce2e5}h1{font-size:20px;margin:0}header small{color:#60717d}main{display:grid;grid-template-columns:230px minmax(300px,1fr) 300px;height:calc(100vh - 62px)}aside{padding:16px;background:white;overflow:auto;min-width:0}aside:first-child{border-right:1px solid #dce2e5}aside:last-child{border-left:1px solid #dce2e5}h2{font-size:15px;margin:4px 0 14px}label{display:block;font-size:12px;font-weight:600;color:#52636f;margin:12px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #cbd5da;border-radius:6px;padding:9px;background:white;color:inherit}input,select,textarea{width:100%}button{cursor:pointer}button:hover{background:#eaf0f3}button:disabled{opacity:.45;cursor:default}.primary{background:#145c65;color:white;border-color:#145c65}.primary:hover{background:#104950}.full{width:100%;margin-top:8px}.toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px;background:white;border-bottom:1px solid #dce2e5}.active{background:#dceeed;border-color:#27717b}.center{min-width:0;min-height:0;display:flex;flex-direction:column}.stage{position:relative;flex:1;min-height:0;background:#202a30;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas.draw{cursor:crosshair}.footer{padding:8px 12px;font-size:12px;color:#50616b;background:white;overflow-wrap:anywhere}.slide{display:block;width:100%;text-align:left;margin:4px 0;overflow-wrap:anywhere}.muted{font-size:12px;color:#64747e}.grades{display:flex;gap:6px;margin:8px 0}.grades button{flex:1;font-weight:650}.record{border-top:1px solid #dce2e5;padding:10px 0;overflow-wrap:anywhere}.record button{padding:4px 8px;font-size:12px}.error{color:#a02c25;white-space:pre-wrap}.status{min-height:20px;overflow-wrap:anywhere}.tag{font-size:11px;border:1px solid #aabcc4;border-radius:5px;padding:3px 6px}hr{border:0;border-top:1px solid #dce2e5;margin:18px 0}a{color:#145c65}textarea{resize:vertical}.nav{display:flex;gap:6px}.nav button{flex:1}#slideTitle{font-weight:650;margin-right:auto;overflow-wrap:anywhere}@media(max-width:950px){main{grid-template-columns:170px minmax(250px,1fr) 240px}aside{padding:10px}}@media(max-width:690px){main{display:flex;flex-direction:column;height:auto}.center{height:65vh}aside{max-height:45vh}header small{display:none}}
+
+main{grid-template-columns:minmax(300px,1fr) 310px}aside{border-left:1px solid #dce2e5}header{height:auto;min-height:62px;flex-wrap:wrap;padding:12px 20px}main{height:calc(100dvh - 62px)}.grades button{font-size:21px;padding:15px 8px}.grades button.active{background:#145c65;color:white;border-color:#145c65}.toolbar .tag{margin-right:auto}.setup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.setup input,.setup select{width:auto;max-width:165px}.setup label{margin:0}.muted{line-height:1.5}.primary.full{padding:13px}.skip{margin-top:8px;width:100%}#status{min-height:40px}.counter{display:flex;gap:12px;font-size:12px;color:#52636f}button:focus-visible{outline:2px solid #27717b;outline-offset:2px}@media(max-width:690px){main{height:auto;display:flex;flex-direction:column}.center{height:65vh}aside{max-height:none}header{height:auto}.setup input,.setup select{max-width:135px}}
+</style></head><body><header><h1>Pathcore Grader</h1><small>Rapid randomized grading</small><a style="margin-left:auto" href="/manual">Manual viewer</a><a href="/api/export.csv">Export CSV</a></header><main>
+<section class="center"><div class="toolbar setup"><label for="folder">Folder ID</label><input id="folder" placeholder="Pathcore folder ID"><button id="load" class="primary">Start / load folder</button><label for="sampling">Sampling</label><select id="sampling"><option value="mixed">Mixed (50/50)</option><option value="whole">Whole images only</option><option value="region">Regions only</option></select></div><div class="toolbar"><span id="slideTitle">No image selected</span><span class="tag" id="targetType">—</span><button id="fit">Fit</button><button id="minus">−</button><button id="plus">+</button><button id="retry">Retry tiles</button></div><div class="stage"><canvas id="canvas" aria-label="Randomized slide or fixed region viewer"></canvas></div><div class="footer" id="viewStatus">Load a folder to start.</div></section>
+<aside><h2>Grade this image</h2><label for="grader">Grader initials / ID</label><input id="grader" placeholder="e.g. AG" maxlength="120"><p class="muted" id="coords">The next image is selected automatically.</p><label>Binary grade</label><div class="grades" id="binary"><button data-grade="LG" aria-pressed="false">LG</button><button data-grade="HG" aria-pressed="false">HG</button></div><label>Three-tier grade</label><div class="grades" id="three"><button data-grade="G1" aria-pressed="false">G1</button><button data-grade="G2" aria-pressed="false">G2</button><button data-grade="G3" aria-pressed="false">G3</button></div><p class="muted">Select either or both systems. Click a selected grade again to clear it.</p><label for="notes">Notes / skip reason (optional)</label><textarea id="notes" rows="2" maxlength="2000"></textarea><button id="save" class="primary full" disabled>Save &amp; next</button><button id="skip" class="skip" disabled>Skip &amp; next</button><p class="status" id="status" role="status"></p><p class="muted" id="prefetchStatus" role="status">Next image: waiting to start.</p><hr><div class="counter"><span>Graded: <strong id="gradedCount">0</strong></span><span>Skipped: <strong id="skippedCount">0</strong></span></div><p class="muted" id="progress">Session counts only. All saved assessments are in the CSV.</p><p class="muted">Keys: L / H for LG / HG, 1 / 2 / 3 for G1 / G2 / G3, Enter to save, S to skip.</p><p class="muted">Blank random regions are automatically screened out using stained-pixel coverage. Regions may still contain background, stroma or non-tumour tissue. Skip unsuitable images rather than forcing a grade.</p></aside></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'),ctx=canvas.getContext('2d'),enc=encodeURIComponent;
+let slides=[],deck=[],target=null,view=null,binary=null,three=null,busy=false,ready=false,graded=0,skipped=0,zoom=1,ox=0,oy=0,cssW=0,cssH=0,dpr=1,drag=null,tiles=new Map(),generation=0,pending=0,scheduled=false;
+const TILE=512,MAX_PENDING=8,MAX_TILES=160,PREFETCH_WORKERS=3;
+let prefetch=null;
+function status(msg,error=false){$('status').textContent=msg;$('status').className='status '+(error?'error':'muted')}
+async function api(url,opts){const r=await fetch(url,opts);if(!r.ok){let msg;try{msg=(await r.json()).error}catch{}throw Error(msg||`Request failed (${r.status})`)}return r.json()}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function clearTiles(){generation++;tiles.clear();ready=false;renderSoon()}
+function buttons(){for(const [id,val] of [['binary',binary],['three',three]])for(const b of $(id).querySelectorAll('button')){b.classList.toggle('active',b.dataset.grade===val);b.setAttribute('aria-pressed',String(b.dataset.grade===val));b.disabled=busy||!target}$('save').disabled=busy||!target||!ready||!(binary||three)||!$('grader').value.trim();$('skip').disabled=busy||!target||!ready||!$('grader').value.trim();$('load').disabled=busy;$('sampling').disabled=busy;$('retry').disabled=busy||!target;$('grader').disabled=busy;$('notes').disabled=busy}
+function selectGrade(g){if(busy||!target)return;if(g==='LG'||g==='HG')binary=binary===g?null:g;else three=three===g?null:g;buttons()}
+for(const b of document.querySelectorAll('[data-grade]'))b.onclick=()=>selectGrade(b.dataset.grade);
+$('grader').oninput=buttons;
+// Commit deck changes only when the chosen assessment is displayed.
+async function chooseTarget(mode,signal){
+  if(!slides.length)throw Error('No images in folder.');
+  const remaining=deck.length?[...deck]:shuffle(slides);
+  const whole=mode==='whole'||(mode==='mixed'&&Math.random()<.5);
+  const limit=Math.min(5,remaining.length);
+  for(let attempt=0;attempt<limit;attempt++){
+    const slide=remaining.pop();
+    const infos=await api('/api/slides/'+enc(slide.id)+'/metadata',{signal});
+    if(!infos.length)throw Error('No subimages found.');
+    const info=infos.reduce((a,b)=>a.width*a.height>=b.width*b.height?a:b);
+    let roi=null,fraction=null;
+    if(!whole){
+      const result=await api(`/api/slides/${enc(slide.id)}/random-region/${info.index}`,{signal});
+      if(!result.region)continue;
+      const {tissue_fraction,...coords}=result.region;
+      fraction=tissue_fraction;roi=coords;
+    }
+    return {slide,info,roi,fraction,whole,remaining,
+      target:{assessment_id:crypto.randomUUID(),image_id:slide.id,image_index:info.index,scope:whole?'whole_image':'region',sampling_mode:mode,...(roi||{}),imageWidth:info.width,imageHeight:info.height},
+      view:roi||{x:0,y:0,width:info.width,height:info.height},tiles:new Map()};
+  }
+  throw Error('No tissue-containing region found in the sampled slides.');
+}
+function tileURL(t,scale,c,r){return `/api/slides/${enc(t.image_id)}/tile/${t.image_index}/${scale}/${c}/${r}`}
+function tileScale(z){return Math.min(65536,Math.max(1,2**Math.floor(Math.log2(1/(z*dpr)))))}
+function queueStatus(msg){$('prefetchStatus').textContent='Next image: '+msg}
+function cancelPrefetch(){
+  const old=prefetch;prefetch=null;
+  if(old)old.controller.abort();
+  queueStatus('waiting to start.');
+}
+async function decodeTile(url,signal){
+  const response=await fetch(url,{signal,cache:'no-store'});
+  if(!response.ok)throw Error(`Tile request failed (${response.status})`);
+  const blob=await response.blob(), objectURL=URL.createObjectURL(blob);
+  try{
+    const image=new Image();image.src=objectURL;
+    await image.decode();return image;
+  }finally{URL.revokeObjectURL(objectURL)}
+}
+async function preloadTiles(item,job){
+  if(!cssW||!cssH)return false;
+  const v=item.view,z=Math.min(cssW/v.width,cssH/v.height)*.96;
+  const scale=tileScale(z),step=TILE*scale,requests=[];
+  for(let r=Math.floor(v.y/step);r<Math.ceil((v.y+v.height)/step);r++)
+    for(let c=Math.floor(v.x/step);c<Math.ceil((v.x+v.width)/step);c++)
+      requests.push({scale,c,r,key:`${scale}/${c}/${r}`});
+  const tasks=requests.slice(0,MAX_TILES);
+  let cursor=0,completed=0;
+  const signal=job.controller.signal;
+  const report=()=>{if(prefetch===job)queueStatus(`preloading tiles (${completed}/${tasks.length})…`)};
+  report();
+  async function worker(){
+    while(!signal.aborted&&cursor<tasks.length){
+      const {scale,c,r,key}=tasks[cursor++];
+      try{
+        const image=await decodeTile(tileURL(item.target,scale,c,r),signal);
+        if(!signal.aborted)item.tiles.set(key,{image,state:'ready'});
+      }catch(e){if(signal.aborted)return;/* viewer retries missing tiles */}
+      completed++;report();
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(PREFETCH_WORKERS,tasks.length)},worker));
+  return item.tiles.size===requests.length;
+}
+function startPrefetch(){
+  if(prefetch||!slides.length)return;
+  const job={controller:new AbortController(),mode:$('sampling').value,promise:null};
+  prefetch=job;queueStatus('selecting slide / screening for tissue…');
+  job.promise=(async()=>{
+    try{
+      const item=await chooseTarget(job.mode,job.controller.signal);
+      const complete=await preloadTiles(item,job);
+      if(prefetch===job)queueStatus(complete?'ready ✓':'prepared; remaining tiles load on display.');
+      return {item};
+    }catch(error){
+      if(prefetch===job)queueStatus('preload failed; will retry on advance.');
+      return {error};
+    }
+  })();
+}
+async function nextTarget(message=''){
+  busy=true;buttons();
+  // Keep the previous image visible, but grading disabled, until transition.
+  status(message?message+' Preparing next image…':'Selecting a random image…');
+  try{
+    let item;
+    const job=prefetch;
+    if(job&&job.mode===$('sampling').value){
+      const result=await job.promise;
+      if(prefetch===job)prefetch=null;
+      item=result.item;
+    }else if(job)cancelPrefetch();
+    if(!item)item=await chooseTarget($('sampling').value);
+    generation++;tiles=item.tiles;ready=false;drag=null;
+    binary=three=null;$('notes').value='';
+    target=item.target;view=item.view;deck=item.remaining;
+    const {slide,info,roi,fraction,whole}=item;
+    $('slideTitle').textContent=slide.name;$('targetType').textContent=whole?'Whole image':'Random region';
+    $('coords').textContent=whole?`Whole subimage ${info.index} · ${info.width} × ${info.height} px`:`Subimage ${info.index} · x=${roi.x}, y=${roi.y} · ${roi.width} × ${roi.height} source px · ~${(fraction*100).toFixed(1)}% stained pixels`;
+    $('progress').textContent=`${deck.length} slides left in this shuffled pass. A new pass starts automatically.`;
+    queueStatus('waiting for current image…');
+    fit();status(message?message+' Next image loading.':'Image loading.');
+  }catch(e){
+    cancelPrefetch();target=null;view=null;binary=three=null;drag=null;clearTiles();
+    status((message?message+' ':'')+e.message+' Use Start / load folder to retry.',true);
+    $('slideTitle').textContent='Unable to load image';$('coords').textContent='No active assessment.';
+  }finally{busy=false;buttons();renderSoon()}
+}
+async function loadFolder(){if(busy)return;cancelPrefetch();busy=true;target=null;view=null;slides=[];deck=[];clearTiles();buttons();status('Loading folder…');try{slides=await api('/api/slides?folder='+enc($('folder').value.trim()));if(!slides.length)throw Error('No images in folder.');await nextTarget()}catch(e){status(e.message,true)}finally{busy=false;buttons()}}
+$('sampling').onchange=()=>{cancelPrefetch();if(target&&ready&&!busy)startPrefetch()};
+async function save(state){if(busy||!target||!ready||!$('grader').value.trim()||(state==='graded'&&!(binary||three)))return;busy=true;buttons();const {imageWidth,imageHeight,...assessment}=target;const payload={...assessment,assessment_status:state,binary_grade:state==='graded'?binary:null,three_tier_grade:state==='graded'?three:null,grader:$('grader').value,notes:$('notes').value};try{await api('/api/rapid/grades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(state==='graded')$('gradedCount').textContent=++graded;else $('skippedCount').textContent=++skipped;await nextTarget(state==='graded'?'Grade saved.':'Skip recorded.')}catch(e){status(e.message+' Assessment retained; retry saving.',true)}finally{busy=false;buttons()}}
+$('save').onclick=()=>save('graded');$('skip').onclick=()=>save('skipped');$('load').onclick=loadFolder;$('retry').onclick=()=>{if(target){clearTiles();status('Retrying image tiles…');buttons()}};
+function resize(){const r=canvas.getBoundingClientRect();cssW=r.width;cssH=r.height;dpr=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.round(cssW*dpr));canvas.height=Math.max(1,Math.round(cssH*dpr));if(view)fit();else renderSoon()}
+new ResizeObserver(resize).observe(canvas);
+function fit(){if(!view||!cssW||!cssH)return;ready=false;buttons();zoom=Math.min(cssW/view.width,cssH/view.height)*.96;ox=(cssW-view.width*zoom)/2;oy=(cssH-view.height*zoom)/2;renderSoon()}
+function clampPan(){const w=view.width*zoom,h=view.height*zoom;ox=w<=cssW?(cssW-w)/2:Math.max(cssW-w,Math.min(0,ox));oy=h<=cssH?(cssH-h)/2:Math.max(cssH-h,Math.min(0,oy))}
+function zoomAt(f,x=cssW/2,y=cssH/2){if(!view)return;const lo=Math.min(cssW/view.width,cssH/view.height)*.96,z=Math.max(lo,Math.min(Math.max(8,lo),zoom*f));ox=x-(x-ox)*z/zoom;oy=y-(y-oy)*z/zoom;zoom=z;clampPan();ready=false;buttons();renderSoon()}
+$('fit').onclick=fit;$('plus').onclick=()=>zoomAt(1.5);$('minus').onclick=()=>zoomAt(1/1.5);
+canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top)},{passive:false});canvas.addEventListener('pointerdown',e=>{if(!view||e.button!==0)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,ox,oy}});canvas.addEventListener('pointermove',e=>{if(!drag||!view)return;ox=drag.ox+e.clientX-drag.x;oy=drag.oy+e.clientY-drag.y;clampPan();ready=false;buttons();renderSoon()});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+function renderSoon(){if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;render()})}}
+function getTile(scale,c,r){const key=`${scale}/${c}/${r}`;if(tiles.has(key)){const t=tiles.get(key);tiles.delete(key);tiles.set(key,t);return t}if(pending>=MAX_PENDING)return null;const t={image:new Image(),state:'loading'},gen=generation;tiles.set(key,t);pending++;t.image.onload=()=>{pending--;t.state='ready';renderSoon()};t.image.onerror=()=>{pending--;t.state='error';if(gen===generation)status('Image tile failed. Use Retry tiles.',true);renderSoon()};t.image.src=tileURL(target,scale,c,r);while(tiles.size>MAX_TILES){let removed=false;for(const [k,v] of tiles){if(v.state!=='loading'){tiles.delete(k);removed=true;break}}if(!removed)break}return t}
+function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#202a30';ctx.fillRect(0,0,cssW,cssH);if(!target||!view){ready=false;buttons();return}ctx.save();ctx.beginPath();ctx.rect(ox,oy,view.width*zoom,view.height*zoom);ctx.clip();ctx.fillStyle='#eee';ctx.fillRect(ox,oy,view.width*zoom,view.height*zoom);const scale=tileScale(zoom),step=TILE*scale;
+const x0=view.x+Math.max(0,-ox/zoom),y0=view.y+Math.max(0,-oy/zoom),x1=view.x+Math.min(view.width,(cssW-ox)/zoom),y1=view.y+Math.min(view.height,(cssH-oy)/zoom);const c0=Math.floor(x0/step),c1=Math.min(Math.ceil(target.imageWidth/step)-1,Math.ceil(x1/step)-1),r0=Math.floor(y0/step),r1=Math.min(Math.ceil(target.imageHeight/step)-1,Math.ceil(y1/step)-1);
+function paint(t,s,c,r){const st=TILE*s;ctx.drawImage(t.image,ox+(c*st-view.x)*zoom,oy+(r*st-view.y)*zoom,Math.min(st,target.imageWidth-c*st)*zoom,Math.min(st,target.imageHeight-r*st)*zoom)}
+for(const [key,t] of tiles){if(t.state!=='ready')continue;const [s,c,r]=key.split('/').map(Number);if(s>scale)paint(t,s,c,r)}let missing=0,errors=0,visible=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){visible++;const t=getTile(scale,c,r);if(t?.state==='ready')paint(t,scale,c,r);else if(t?.state==='error')errors++;else missing++}ctx.restore();const wasReady=ready;ready=visible>0&&!missing&&!errors;if(ready&&!wasReady&&!busy&&$('status').textContent.includes('loading'))status('Ready to grade.');if(ready&&!busy&&!prefetch)startPrefetch();buttons();$('viewStatus').textContent=`${view.width.toLocaleString()} × ${view.height.toLocaleString()} source px | ${(zoom*100).toFixed(1)}% display scale | ${errors?'Tile error — retry':missing?'Loading tiles…':'Scroll to zoom · drag to pan'}`;}
+document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;const g={l:'LG',h:'HG','1':'G1','2':'G2','3':'G3'}[e.key.toLowerCase()];if(g){e.preventDefault();selectGrade(g)}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();save('graded')}else if(e.key.toLowerCase()==='s'){e.preventDefault();save('skipped')}});
+buttons();api('/api/config').then(c=>{$('folder').value=c.folder;if(c.demo||c.folder)loadFolder()}).catch(e=>status(e.message,true));
+</script></body></html>
